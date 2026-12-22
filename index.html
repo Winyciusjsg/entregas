@@ -94,6 +94,8 @@ li{flex-wrap:wrap}
 .hd button{padding:9px 12px;font-size:14px;white-space:nowrap}
 .aj{text-align:left}
 .ck{display:flex;align-items:center;justify-content:flex-start;text-align:left}
+.d.hj{border:2px solid var(--v);background:#e3f2e6}
+.d.hj b::after{content:" hoje";font-size:9px;font-weight:600;color:var(--v)}
 </style>
 </head>
 <body>
@@ -359,7 +361,7 @@ function render(){
     let g=['D','S','T','Q','Q','S','S'].map(x=>'<i>'+x+'</i>').join('')+'<div></div>'.repeat(f);
     for(let d=1;d<=n;d++){
       const ds=V.ym+'-'+String(d).padStart(2,'0'),r=S.r[V.pid+'|'+ds];
-      g+='<div class="d" data-a="dia" data-d="'+ds+'"><b>'+d+'</b>'+(r?'<span class="e">E'+r.e+'</span><span class="t">T'+r.t+'</span>':'')+'</div>';
+      g+='<div class="d'+(ds==fd(hoje)?' hj':'')+'" data-a="dia" data-d="'+ds+'"><b>'+d+'</b>'+(r?'<span class="e">E'+r.e+'</span><span class="t">T'+r.t+'</span>':'')+'</div>';
     }
     const tt=tot(V.pid,V.ym);
     h=bar(pr.n,c2?c2.n:'','pro','<button class="g" data-a="prd">Produto</button>')+mesnav()+'<div class="gr">'+g+'</div><div class="gf"><div class="hb"><em>Entregue</em><div><span style="width:'+(tt[0]/(Math.max(tt[0],tt[1])||1)*100)+'%;background:var(--v)"></span></div><b>'+tt[0]+'</b></div><div class="hb"><em>Trocado</em><div><span style="width:'+(tt[1]/(Math.max(tt[0],tt[1])||1)*100)+'%;background:var(--t)"></span></div><b>'+tt[1]+'</b></div><p class="tot" style="padding:4px 0 0"><b>Diferença no mês: <span class="'+(tt[0]-tt[1]>=0?'e':'t')+'">'+(tt[0]-tt[1])+'</span></b> (entregue − trocado)</p></div>';
