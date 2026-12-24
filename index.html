@@ -106,6 +106,26 @@ li>div:not(.sb){min-width:0;flex:1;overflow-wrap:anywhere}
 .dl{max-height:90vh;overflow-y:auto}
 .rs,.gf,.pr{overflow-wrap:anywhere}
 @media(max-width:360px){.hd button{padding:8px 9px;font-size:13px}li{padding:12px}.fab{width:52px;height:52px}}
+.fab{right:max(18px,calc((100vw - 980px)/2 + 18px))}
+button,li[data-a],.d,.hm,.rs[data-a]{cursor:pointer}
+@media(min-width:768px){
+#app{max-width:980px;margin:0 auto;min-height:100vh;box-shadow:0 0 0 1px var(--l)}
+body{background:#dfe6da}
+.hd{border-radius:0 0 16px 16px;padding:16px 22px}
+.hd .ht{font-size:22px}
+ul{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px}
+li{margin-bottom:0}
+li[data-a]:hover{background:#f4f8f1}
+.ov{align-items:center}
+.dl{border-radius:18px;max-width:480px;max-height:86vh}
+.d{min-height:86px;font-size:14px}
+.gr{gap:8px}
+.tw{height:240px}
+.hm .tw{height:160px}
+.gf,.rs{margin-left:14px;margin-right:14px}
+.mn div{max-width:340px}
+}
+@media(min-width:1200px){#app{max-width:1120px}.fab{right:max(18px,calc((100vw - 1120px)/2 + 18px))}}
 </style>
 </head>
 <body>
@@ -210,10 +230,10 @@ function relatorio(){
   h+='<p><b>Valor total do período: '+R(TV)+'</b></p>';
   let imp=0,lig=0,gl=0,en=0,tc=0;const sel=[];
   rows.forEach(r=>{imp+=val(r)*(r.p.ti||0)/100;lig+=cs(r.p,r.e,r.t);});
-  if(c.t!='cli')S.g.forEach(g2=>{if(g2.d>=a&&g2.d<=b){if(g2.k=='en')en+=g2.v;else gl+=g2.v;}});
+  if(c.t!='cli'){S.g.forEach(g2=>{if(g2.d>=a&&g2.d<=b&&g2.k=='en')en+=g2.v;});S.e.forEach(e=>{if(e.d>=a&&e.d<=b)gl+=e.v;});S.x.forEach(e=>{if(e.d>=a&&e.d<=b)gl+=e.v;});}
   if(c.k1)sel.push(['Imposto sobre entrega menos trocas',imp]);
   if(c.k2)sel.push(['Insumos ligados aos produtos (consumo)',lig]);
-  if(c.k3&&c.t!='cli')sel.push(['Gastos de insumos lançados',gl]);
+  if(c.k3&&c.t!='cli')sel.push(['Gastos (compras de estoque e avulsos)',gl]);
   if(c.k4&&c.t!='cli')sel.push(['Energia',en]);
   if(sel.length)h+='<table><tr><th colspan="2">Custos</th></tr>'+sel.map(x=>{tc+=x[1];return '<tr><td>'+x[0]+'</td><td>'+R(x[1])+'</td></tr>';}).join('')+'<tr class="tt"><td>Total de custos</td><td>'+R(tc)+'</td></tr><tr class="tt"><td>Resultado (valor − custos)</td><td>'+R(TV-tc)+'</td></tr></table>'+(c.t=='cli'?'<p><small>Gastos lançados e energia não são divididos por cliente.</small></p>':'');
   return h+'<p><small>Valor = (entregue − trocado) × preço do dia.</small></p></div>';
@@ -331,8 +351,9 @@ function graficoIns(x){
   return sv+'<div class="lg"><i style="background:#b5d3bd"></i>Consumo de cada dia (altura)</div><div class="lg"><i style="background:#1f5b38"></i>Média móvel dos últimos 3 dias de uso</div><div class="lg"><i style="background:#c4432b"></i>Projeção até o próximo uso</div><p class="tot" style="padding:8px 0 0">Intervalo médio entre dias de uso: <b>'+(Math.round(G*10)/10)+' dias</b> (o +Nd é o intervalo entre dois dias de uso).<br>Último uso: <b>'+ds(t[n-1])+'</b> ('+u(q[n-1])+').<br>Próximo uso esperado: <b>'+ds(tn)+'</b>'+(dias>=0?' (em '+dias+' dias)':' (atrasado '+(-dias)+' dias)')+', cerca de '+u(ma[n-1])+'.<br>Estoque atual: <b>'+u(Math.max(sd,0))+'</b>'+(md>0&&sd>0?'. Pelo consumo dos últimos 30 dias, dura cerca de <b>'+Math.floor(sd/md)+' dias</b> (até '+ds(dn(fd(hoje))+Math.floor(sd/md))+').':'.')+'</p>';
 }
 function chBtns(){return '<div class="ch">'+[['pie','Pizza'],['bar','Barras'],['line','Linhas']].map(x=>'<button data-a="ct" data-v="'+x[0]+'" class="'+(V.ct==x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div>';}
+function reCu(x){const E=S.e.filter(e=>e.i==x.id),q=E.reduce((a,e)=>a+e.q,0),v=E.reduce((a,e)=>a+e.v,0);if(q>0)x.cu=v/q;}
 function mig(){
-  S.k=S.k||[];S.e=S.e||[];
+  S.k=S.k||[];S.e=S.e||[];S.x=S.x||[];S.i.forEach(reCu);
   S.p.forEach(p=>{
     if(!(p.k&&S.k.find(x=>x.id==p.k))){const nm=String(p.n).trim().toLowerCase();let k=S.k.find(x=>x.n.trim().toLowerCase()==nm);if(!k){k={id:S.n++,n:p.n,un:p.un||'un'};S.k.push(k);}p.k=k.id;}
     const k=S.k.find(x=>x.id==p.k);
@@ -346,7 +367,7 @@ function syncK(k){S.p.forEach(p=>{if(p.k==k.id){p.pr=(k.pr||[]).map(x=>({d:x.d,v
 function gq(iid,from){let t=0;S.g.forEach(g=>{if(g.k=='i'&&g.u&&g.r==iid&&(!from||g.d>=from))t+=g.q;});return t;}
 function resumoM(ym,cid){
   const q=ym.split('-').map(Number),n=new Date(q[0],q[1],0).getDate(),Z=()=>Array(n).fill(0);
-  const D={ent:Z(),rec:Z(),tro:Z(),ins:Z(),ene:Z(),imp:Z(),com:Z()};
+  const D={ent:Z(),rec:Z(),tro:Z(),ins:Z(),ene:Z(),imp:Z(),com:Z(),avu:Z()};
   for(const k in S.r){
     const a=k.split('|');if(!a[1].startsWith(ym))continue;
     const p=S.p.find(x=>x.id==a[0]);if(!p||(cid&&p.c!=cid))continue;
@@ -355,25 +376,26 @@ function resumoM(ym,cid){
   }
   if(!cid)S.g.forEach(g=>{if(g.d.startsWith(ym))(g.k=='en'?D.ene:D.ins)[+g.d.slice(8)-1]+=g.v;});
   if(!cid)S.e.forEach(e=>{if(e.d.startsWith(ym))D.com[+e.d.slice(8)-1]+=e.v;});
+  if(!cid)S.x.forEach(e=>{if(e.d.startsWith(ym)){const di=+e.d.slice(8)-1;D.avu[di]+=e.v;D.com[di]+=e.v;}});
   return D;
 }
 function grafico(ym,cid,tp){
   const ct=tp||V.ct,D=resumoM(ym,cid),SM=a=>a.reduce((x,y)=>x+y,0),n=D.rec.length;
-  const it=(cid?[['Entregas','ent','#2e7d4f'],['Receita','rec','#7fbf8f'],['Trocas','tro','#e8836f'],['Imposto','imp','#d9534f']]:[['Receita','rec','#2e7d4f'],['Trocas','tro','#e8836f'],['Insumos','ins','#c4432b'],['Energia','ene','#8f2a1a'],['Imposto','imp','#d9534f'],['Gastos','com','#7a1f12']]).map(x=>({n:x[0],c:x[2],v:SM(D[x[1]])}));
+  const it=(cid?[['Faturamento bruto','ent','#2e7d4f'],['Receita líquida','rec','#7fbf8f'],['Trocas','tro','#e8836f'],['Imposto','imp','#d9534f']]:[['Faturamento bruto','ent','#2e7d4f'],['Trocas','tro','#e8836f'],['Gastos','com','#7a1f12'],['Insumos','ins','#c4432b'],['Energia','ene','#8f2a1a'],['Imposto','imp','#d9534f']]).map(x=>({n:x[0],c:x[2],v:SM(D[x[1]])}));
   if(!it.some(x=>x.v>0))return '<p class="vz">Sem lançamentos neste mês.</p>';
-  const res=cid?it[1].v-it[3].v:it[0].v-it[2].v-it[3].v-it[4].v;
+  const res=cid?SM(D.rec)-SM(D.imp):SM(D.rec)-SM(D.ins)-SM(D.ene)-SM(D.imp)-SM(D.avu);
   let g='';
   if(ct=='line'){
-    const pe=D.rec.map((v,i)=>D.tro[i]+D.ins[i]+D.ene[i]+D.imp[i]),m0=Math.max(...D.rec,...pe,1),st=nice(m0),mx=Math.ceil(m0/st)*st,W=300,H=140;
+    const pe=D.ent.map((v,i)=>D.tro[i]+D.ins[i]+D.ene[i]+D.imp[i]+D.avu[i]),m0=Math.max(...D.ent,...pe,1),st=nice(m0),mx=Math.ceil(m0/st)*st,W=300,H=140;
     const sx=i=>34+i*(W-44)/Math.max(n-1,1),sy=v=>H-10-v/mx*(H-20);
     const pl=(a,c)=>'<polyline fill="none" stroke="'+c+'" stroke-width="2.5" points="'+a.map((v,i)=>sx(i)+','+sy(v)).join(' ')+'"/>';
-    g='<svg viewBox="0 0 '+W+' '+(H+14)+'" width="100%">'+grade(mx,st,sy,W,v=>Math.round(v))+pl(D.rec,'#2e7d4f')+pl(pe,'#c4432b')+'<text x="10" y="'+(H+11)+'" font-size="10" fill="#5c6d60">dia 1</text><text x="'+(W-10)+'" y="'+(H+11)+'" font-size="10" text-anchor="end" fill="#5c6d60">dia '+n+'</text></svg>';
+    g='<svg viewBox="0 0 '+W+' '+(H+14)+'" width="100%">'+grade(mx,st,sy,W,v=>Math.round(v))+pl(D.ent,'#2e7d4f')+pl(pe,'#c4432b')+'<text x="10" y="'+(H+11)+'" font-size="10" fill="#5c6d60">dia 1</text><text x="'+(W-10)+'" y="'+(H+11)+'" font-size="10" text-anchor="end" fill="#5c6d60">dia '+n+'</text></svg>';
   }else if(ct=='bar'){
     const mx=Math.max(...it.map(x=>x.v));
     g='<div class="tw">'+it.map(x=>'<div><b style="font-size:10px">'+R(x.v)+'</b><span style="height:'+(x.v/mx*70)+'%;background:'+x.c+'"></span><small>'+x.n+'</small></div>').join('')+'</div>';
   }else{
     const EN=SM(D.ent);if(!EN)return '<p class="vz">Sem entregas neste mês para calcular os percentuais.</p>';
-    const pv=[...it.filter(x=>['Trocas','Insumos','Energia','Imposto'].includes(x.n)),{n:'Renda líquida',c:'#2e7d4f',v:Math.max(res,0)}].filter(x=>x.v>0),T=pv.reduce((t,x)=>t+x.v,0);let a0=-Math.PI/2,sv='';
+    const pv=[...it.filter(x=>['Trocas','Insumos','Energia','Imposto'].includes(x.n)),{n:'Avulsos',c:'#b3541e',v:SM(D.avu)},{n:'Renda líquida',c:'#2e7d4f',v:Math.max(res,0)}].filter(x=>x.v>0),T=pv.reduce((t,x)=>t+x.v,0);let a0=-Math.PI/2,sv='';
     pv.forEach(x=>{
       const a1=a0+x.v/T*2*Math.PI,lg=a1-a0>Math.PI?1:0;
       sv+=pv.length==1?'<circle cx="100" cy="100" r="90" fill="'+x.c+'"/>':'<path d="M100 100L'+(100+90*Math.cos(a0))+' '+(100+90*Math.sin(a0))+'A90 90 0 '+lg+' 1 '+(100+90*Math.cos(a1))+' '+(100+90*Math.sin(a1))+'Z" fill="'+x.c+'"/>';
@@ -399,7 +421,7 @@ function render(){
   if((V.s=='cal'||V.s=='prd')&&!pr)V.s='cli';
   if(V.s=='kp'&&!S.k.find(y=>y.id==V.kid))V.s='cat';
   if(V.s=='cli'){
-    h=bar('Entregas de verdura','','')+alHtml()+mesnav()+'<div data-a="res" class="hm"><div class="gf">'+grafico(V.ym,0,'bar')+'</div></div><div class="aj" style="padding:0 10px"><button data-a="gs" style="background:var(--t)">Gastos</button></div>'
+    h=bar('Entregas de verdura','','')+alHtml()+mesnav()+'<div data-a="res" class="hm"><div class="gf">'+grafico(V.ym,0,'bar')+'</div></div><div class="aj" style="padding:0 10px;display:flex;gap:8px"><button data-a="gs" style="background:#e3a008;color:#2b2000;flex:1;width:auto;margin-top:0">Perdas</button><button data-a="gx" style="background:var(--t);flex:1;width:auto;margin-top:0">Lançar gastos</button></div>'
      +(S.c.length?'<ul>'+S.c.map(c=>'<li data-a="vc" data-i="'+c.id+'"><b>'+esc(c.n)+'</b><span>›</span>'+bc(c.id,V.ym)+'</li>').join('')+'</ul>':'<p class="vz">Nenhum cliente ainda.</p>')+'<div class="aj" style="padding:4px 10px 0"><button data-a="nc">+ Cadastrar cliente</button></div>'
      ;
   }else if(V.s=='pro'){
@@ -462,17 +484,18 @@ function render(){
      +'<label>Tipo<select id="rt"><option value="res"'+(c.t=='cli'?'':' selected')+'>Resumido: todos os clientes, produtos totalizados</option><option value="cli"'+(c.t=='cli'?' selected':'')+'>Completo de um cliente, dia a dia</option></select></label>'
      +'<label id="rcw" style="display:'+(c.t=='cli'?'block':'none')+'">Cliente<select id="rc2">'+S.c.map(x=>'<option value="'+x.id+'"'+(c.c==x.id?' selected':'')+'>'+esc(x.n)+'</option>').join('')+'</select></label>'
      +'<p style="margin:10px 0 6px;font-size:14px">Incluir custos no relatório:</p>'
-     +[['k1','Imposto'],['k2','Insumos ligados aos produtos'],['k3','Gastos de insumos lançados (só no resumido)'],['k4','Energia (só no resumido)']].map(x=>'<label class="ck"><input type="checkbox" id="'+x[0]+'"'+(c[x[0]]?' checked':'')+'>'+x[1]+'</label>').join('')
+     +[['k1','Imposto'],['k2','Consumo estimado dos insumos ligados (use no lugar das compras)'],['k3','Gastos: compras de estoque e avulsos (só no resumido)'],['k4','Energia (só no resumido)']].map(x=>'<label class="ck"><input type="checkbox" id="'+x[0]+'"'+(c[x[0]]?' checked':'')+'>'+x[1]+'</label>').join('')
      +'<button data-a="gr">Gerar relatório</button></div>';
   }else if(V.s=='rl'){
     h=bar('Relatório','','rel',(WV?'':'<button class="g" data-a="prt">Imprimir</button>')+'<button class="g" data-a="cpr">PDF</button>')+relatorio()+'<p class="tot nop">'+(WV?'Para imprimir ou enviar, toque em PDF: o app gera o arquivo e te dá um link. Abra o link no navegador do celular para imprimir, ou cole no WhatsApp ou e-mail.':'Para enviar, toque em PDF: o app gera o arquivo e te dá um link para colar no WhatsApp ou e-mail.')+'</p>';
   }else if(V.s=='gas'||V.s=='gsd'){
-    const D=resumoM(V.ym),SM=a=>a.reduce((x,y)=>x+y,0),rc=SM(D.rec),lq=rc-SM(D.ins)-SM(D.ene)-SM(D.imp),G={};
+    const D=resumoM(V.ym),SM=a=>a.reduce((x,y)=>x+y,0),rc=SM(D.rec),lq=rc-SM(D.ins)-SM(D.ene)-SM(D.imp)-SM(D.avu),G={};
     S.g.filter(g=>g.d.startsWith(V.ym)).forEach(g=>{const k=g.k+g.r,o=G[k]=G[k]||{k:k,en:g.k=='en',r:g.r,q:0,v:0,L:[]};o.q+=g.q;o.v+=g.v;o.L.push(g);});
     S.e.filter(e=>e.d.startsWith(V.ym)).forEach(e=>{const k='c'+e.i,o=G[k]=G[k]||{k:k,en:false,c:true,r:e.i,q:0,v:0,L:[]};o.q+=e.q;o.v+=e.v;o.L.push(e);});
+    S.x.filter(e=>e.d.startsWith(V.ym)).forEach(e=>{const k='x'+e.n.trim().toLowerCase(),o=G[k]=G[k]||{k:k,en:false,x:true,r:0,nm:e.n,q:0,v:0,L:[]};o.q+=1;o.v+=e.v;o.L.push(e);});
     if(V.s=='gsd'&&!G[V.gk])V.s='gas';
-    const nm=o=>o.en?(S.m.find(m=>m.id==o.r)||{n:'Máquina'}).n+' (energia)':(S.i.find(x=>x.id==o.r)||{n:'Insumo'}).n+(o.c?' (compra)':'');
-    const qt=(o,q)=>o.en?hm(q):qf(S.i.find(y=>y.id==o.r),q);
+    const nm=o=>o.x?o.nm+' (gasto avulso)':o.en?(S.m.find(m=>m.id==o.r)||{n:'Máquina'}).n+' (energia)':(S.i.find(x=>x.id==o.r)||{n:'Insumo'}).n+(o.c?' (compra)':'');
+    const qt=(o,q)=>o.x?'avulso':o.en?hm(q):qf(S.i.find(y=>y.id==o.r),q);
     const bar2=v=>{const pp=rc>0?Math.min(v/rc*100,100):0;return rc>0?'<div class="sb"><i style="width:'+(100-pp)+'%;background:var(--v)"></i><i style="width:'+pp+'%;background:var(--t)"></i></div>':'';};
     const pct=v=>rc>0?Math.round(v/rc*1000)/10+'% da receita':'sem receita no mês';
     if(V.s=='gas'){
@@ -480,7 +503,7 @@ function render(){
       h=bar('Gastos do mês','','cli')+mesnav()+(A.length?'<ul>'+A.map(o=>'<li data-a="gsd" data-k="'+o.k+'"><div><b>'+esc(nm(o))+'</b><br><small>'+qt(o,o.q)+' · '+o.L.length+' lançamento(s)</small></div><span><b class="t">'+R(o.v)+'</b></span>'+bar2(o.v)+'<small style="width:100%;margin-top:6px;color:var(--m)">'+pct(o.v)+'</small></li>').join('')+'</ul><p class="tot">Toque em um item para ver os dias lançados.</p>':'<p class="vz">Nenhum gasto lançado neste mês.</p>');
     }else{
       const o=G[V.gk];
-      h=bar(nm(o),'Gastos do mês','gas')+mesnav()+'<div class="gf"><b>Impacto na renda líquida</b>'+bar2(o.v)+'<p class="tot" style="padding:6px 0 0">Verde: receita do mês ('+R(rc)+'). Vermelho: este gasto ('+R(o.v)+', '+pct(o.v)+').<br>'+(o.c?'Compra de estoque: o resultado do mês considera o consumo dos insumos, e esta compra aparece na barra Gastos do gráfico.':'Renda líquida do mês: <b class="'+(lq>=0?'e':'t')+'">'+R(lq)+'</b>. Sem este gasto seria <b>'+R(lq+o.v)+'</b>.')+'</p></div><ul>'+o.L.sort((a,b)=>a.d<b.d?1:-1).map(g=>'<li><div><b>'+g.d.split('-').reverse().join('/')+'</b><br><small>'+qt(o,g.q)+' · '+R(g.v)+'</small></div><button data-a="'+(o.c?'de':'dg')+'" data-i="'+g.id+'">×</button></li>').join('')+'</ul>';
+      h=bar(nm(o),'Gastos do mês','gas')+mesnav()+'<div class="gf"><b>Impacto na renda líquida</b>'+bar2(o.v)+'<p class="tot" style="padding:6px 0 0">Verde: receita do mês ('+R(rc)+'). Vermelho: este gasto ('+R(o.v)+', '+pct(o.v)+').<br>'+(o.c?'Compra de estoque: o resultado do mês considera o consumo dos insumos, e esta compra aparece na barra Gastos do gráfico.':'Renda líquida do mês: <b class="'+(lq>=0?'e':'t')+'">'+R(lq)+'</b>. Sem este gasto seria <b>'+R(lq+o.v)+'</b>.')+'</p></div><ul>'+o.L.sort((a,b)=>a.d<b.d?1:-1).map(g=>'<li><div><b>'+g.d.split('-').reverse().join('/')+'</b><br><small>'+qt(o,g.q)+' · '+R(g.v)+'</small></div><button data-a="'+(o.x?'dx':o.c?'de':'dg')+'" data-i="'+g.id+'">×</button></li>').join('')+'</ul>';
     }
   }else if(V.s=='maq'){
     h=bar('Energia','Máquinas e tempo ligado','cli')+mesnav()
@@ -493,7 +516,7 @@ function render(){
     const d30=fd(new Date(Date.now()-30*864e5));
     h=bar('Estoque','','cli')+(S.i.length?'<ul>'+S.i.map(i=>{
       const sd=i.in-cons(i.id)-gq(i.id),md=(cons(i.id,d30)+gq(i.id,d30))/30,dias=md>0?Math.floor(sd/md):null,al=sd<=0||(dias!==null&&dias<(i.av||7));
-      return '<li data-a="ig" data-i="'+i.id+'"><div><b>'+esc(i.n)+'</b><br><small>'+R(i.cu)+(i.un=='kg'?' por kg':i.un=='l'?' por litro':' cada')+' · '+['outro','embalagem','adubo'][i.tp!=null?i.tp:(i.emb?1:0)]+'<br>Saldo: <b>'+Math.round(sd*100)/100+'</b>'+(i.un=='kg'?' kg':i.un=='l'?' L':' un.')+(dias!==null&&sd>0?' · dura cerca de '+dias+' dias':'')+'</small></div><span class="ba'+(al?' al':'')+'">'+(sd<=0?'acabou':al?'baixo':'ok')+'</span><button data-a="ei" data-i="'+i.id+'" style="color:var(--i)">✎</button><button data-a="ent" data-i="'+i.id+'">+</button></li>';
+      return '<li data-a="ig" data-i="'+i.id+'"><div><b>'+esc(i.n)+'</b><br><small>Custo médio: '+(i.cu>0?R(i.cu)+(i.un=='kg'?' por kg':i.un=='l'?' por litro':' cada'):'—')+' · '+['outro','embalagem','adubo'][i.tp!=null?i.tp:(i.emb?1:0)]+'<br>Saldo: <b>'+Math.round(sd*100)/100+'</b>'+(i.un=='kg'?' kg':i.un=='l'?' L':' un.')+(dias!==null&&sd>0?' · dura cerca de '+dias+' dias':'')+(S.e.some(e=>e.i==i.id)?'':'<br>Sem custo de compra lançado (toque em ✎)')+'</small></div><span class="ba'+(al?' al':'')+'">'+(sd<=0?'acabou':al?'baixo':'ok')+'</span><button data-a="ei" data-i="'+i.id+'" style="color:var(--i)">✎</button><button data-a="ent" data-i="'+i.id+'">+</button></li>';
     }).join('')+'</ul><p class="tot">Saldo = o que entrou menos o consumido nas entregas dos produtos ligados ao insumo (só as embalagens baixam também pela troca) e do que você lança em Lançar gasto. A duração usa a média dos últimos 30 dias. Toque no insumo para ver o gráfico e no + para dar entrada de compra.</p>':'<p class="vz">Nenhum insumo ainda. Cadastre embalagens, adubo, sementes... e ligue cada um ao produto.</p>')+'<button class="fab" data-a="ni">+</button>';
   }else if(V.s=='prd'){
     const lk=(pr.ins||[]).map(l=>{const i=S.i.find(x=>x.id==l.i);return i?'<li><div><b>'+esc(i.n)+'</b><br><small>'+l.q+' por unidade · '+R(l.q*i.cu)+'</small></div><button data-a="ul" data-i="'+i.id+'">×</button></li>':'';}).join('');
@@ -534,9 +557,9 @@ document.addEventListener('click',e=>{
     case 'ct':V.ct=b.dataset.v;break;
     case 'cm':V.cm=b.dataset.v;break;
     case 'ni':return dlg('Novo insumo',[{i:0,l:'Nome (ex: caixa plástica)'},{i:1,l:'Custo total pago por esse estoque (R$). É quanto você gastou, não o valor por unidade. Pode deixar vazio',m:'decimal'},{i:2,l:'Tipo',o:[[2,'Adubo (cadastre cada um separado)'],[0,'Outro insumo'],[1,'Embalagem']]},{i:3,l:'Quantidade em estoque agora',m:'decimal'},{i:4,l:'Controlado em',o:[['un','Unidade'],['kg','Kg'],['l','Litros']]},{i:5,l:'Avisar quando durar menos de (dias)',m:'numeric',v:'7'},{i:6,l:'Data da compra',t:'date',v:fd(new Date())}],v=>{if(v[0]){const id=S.n++,qn=nu(v[3]),tt=nu(v[1]);S.i.push({id:id,n:v[0],cu:qn&&tt?tt/qn:0,tp:+v[2],emb:+v[2]==1?1:0,un:v[4],av:nu(v[5])||7,in:qn});if(qn&&tt)S.e.push({id:S.n++,d:v[6]||fd(new Date()),i:id,q:qn,v:tt});save();render();}});
-    case 'ei':{const x=S.i.find(y=>y.id==i);return dlg('Editar insumo',[{i:0,l:'Nome',v:x.n},{i:1,l:'Custo por unidade ou por Kg (R$)',m:'decimal',v:x.cu},{i:2,l:'Tipo',o:[[2,'Adubo (cadastre cada um separado)'],[0,'Outro insumo'],[1,'Embalagem']],v:x.tp!=null?x.tp:(x.emb?1:0)},{i:4,l:'Controlado em',o:[['un','Unidade'],['kg','Kg'],['l','Litros']],v:x.un||'un'},{i:5,l:'Avisar quando durar menos de (dias)',m:'numeric',v:x.av||7},{i:6,l:'Total que já entrou no estoque (corrija aqui se lançou errado ou em duplicidade)',m:'decimal',v:x.in}],v=>{if(v[0]){x.n=v[0];x.cu=nu(v[1]);x.tp=+v[2];x.emb=x.tp==1?1:0;x.un=v[3];x.av=nu(v[4])||7;x.in=nu(v[5]);save();render();}},()=>dlg('Apagar este insumo? Ele some do estoque e das ligações com produtos. Os gastos já lançados continuam no histórico.',[],()=>{S.i=S.i.filter(y=>y.id!=i);S.p.forEach(p=>{p.ins=(p.ins||[]).filter(l=>l.i!=i);});S.k.forEach(k=>{k.ins=(k.ins||[]).filter(l=>l.i!=i);});save();render();},null,'Apagar'));}
-    case 'ent':{const x=S.i.find(y=>y.id==i),u=x.un=='kg'?'kg':x.un=='l'?'litros':'unidades';return dlg('Entrada de estoque: '+x.n,[{i:0,l:'Quantidade comprada ('+u+')',m:'decimal'},{i:1,l:'Custo total pago (R$). É quanto você gastou para repor, não o valor por unidade',m:'decimal'},{i:2,l:'Data da compra',t:'date',v:fd(new Date())}],v=>{const q=nu(v[0]),tt=nu(v[1]);if(!q)return;x.in+=q;if(tt){x.cu=tt/q;S.e.push({id:S.n++,d:v[2]||fd(new Date()),i:x.id,q:q,v:tt});}save();render();},null,'Adicionar');}
-    case 'de':{const e=S.e.find(y=>y.id==i);if(e){const x=S.i.find(y=>y.id==e.i);if(x)x.in-=e.q;}S.e=S.e.filter(y=>y.id!=i);save();break;}
+    case 'ei':{const x=S.i.find(y=>y.id==i);return dlg('Editar insumo',[{i:0,l:'Nome',v:x.n},{i:2,l:'Tipo',o:[[2,'Adubo (cadastre cada um separado)'],[0,'Outro insumo'],[1,'Embalagem']],v:x.tp!=null?x.tp:(x.emb?1:0)},{i:4,l:'Controlado em',o:[['un','Unidade'],['kg','Kg'],['l','Litros']],v:x.un||'un'},{i:5,l:'Avisar quando durar menos de (dias)',m:'numeric',v:x.av||7},{i:6,l:'Total que já entrou no estoque (corrija aqui se lançou errado ou em duplicidade)',m:'decimal',v:x.in},{i:7,l:'Custo da compra deste estoque (R$). Use para estoque que você já tinha cadastrado: informe quanto pagou, sem somar nada ao estoque',m:'decimal'},{i:8,l:'Quantidade dessa compra (vazio = estoque atual)',m:'decimal'},{i:9,l:'Data da compra',t:'date',v:fd(new Date())}],v=>{if(v[0]){x.n=v[0];x.tp=+v[1];x.emb=x.tp==1?1:0;x.un=v[2];x.av=nu(v[3])||7;x.in=nu(v[4]);const ct=nu(v[5]),qq=nu(v[6])||x.in;if(ct>0&&qq>0)S.e.push({id:S.n++,d:v[7]||fd(new Date()),i:x.id,q:qq,v:ct,ex:1});reCu(x);save();render();}},()=>dlg('Apagar este insumo? Ele some do estoque e das ligações com produtos. Os gastos já lançados continuam no histórico.',[],()=>{S.i=S.i.filter(y=>y.id!=i);S.p.forEach(p=>{p.ins=(p.ins||[]).filter(l=>l.i!=i);});S.k.forEach(k=>{k.ins=(k.ins||[]).filter(l=>l.i!=i);});save();render();},null,'Apagar'));}
+    case 'ent':{const x=S.i.find(y=>y.id==i),u=x.un=='kg'?'kg':x.un=='l'?'litros':'unidades';return dlg('Entrada de estoque: '+x.n,[{i:0,l:'Quantidade comprada ('+u+')',m:'decimal'},{i:1,l:'Custo total pago (R$). É quanto você gastou para repor, não o valor por unidade',m:'decimal'},{i:2,l:'Data da compra',t:'date',v:fd(new Date())}],v=>{const q=nu(v[0]),tt=nu(v[1]);if(!q)return;x.in+=q;if(tt){S.e.push({id:S.n++,d:v[2]||fd(new Date()),i:x.id,q:q,v:tt});reCu(x);}save();render();},null,'Adicionar');}
+    case 'de':{const e=S.e.find(y=>y.id==i);if(e&&!e.ex){const x=S.i.find(y=>y.id==e.i);if(x)x.in-=e.q;}S.e=S.e.filter(y=>y.id!=i);{const x2=e&&S.i.find(y=>y.id==e.i);if(x2)reCu(x2);}save();break;}
     case 'np2':return dlg('Novo preço de venda',[{i:0,l:'Preço por unidade (R$)',m:'decimal'},{i:1,l:'Vale a partir de',t:'date',v:fd(new Date())}],v=>{const k=S.k.find(y=>y.id==V.kid),pv=nu(v[0]);if(!pv||!v[1])return;k.pr=(k.pr||[]).filter(x=>x.d!=v[1]);k.pr.push({d:v[1],v:pv});k.pr.sort((m,n)=>m.d<n.d?-1:1);syncK(k);save();render();});
     case 'dpr':{const k=S.k.find(y=>y.id==V.kid),d=b.dataset.d;return dlg('Cancelar a alteração de preço de '+d.split('-').reverse().join('/')+'? O preço volta ao valor anterior a essa data.',[],()=>{k.pr=k.pr.filter(x=>x.d!=d);syncK(k);save();render();},null,'Sim, cancelar');}
     case 'ti':{const k=S.k.find(y=>y.id==V.kid);return dlg('Imposto sobre a venda (%)',[{i:0,l:'Percentual',m:'decimal',v:k.ti||''}],v=>{k.ti=nu(v[0]);syncK(k);save();render();});}
@@ -558,18 +581,20 @@ document.addEventListener('click',e=>{
     case 'gsd':V.gk=b.dataset.k;V.s='gsd';break;
     case 'cpr':compart();return;
     case 'ig':V.ii=i;V.s='ig';break;
+    case 'gx':return dlg('Lançar gasto',[{i:0,l:'Nome do gasto (ex: conserto da cerca)'},{i:1,l:'Valor (R$)',m:'decimal'},{i:2,l:'Data',t:'date',v:fd(new Date())}],v=>{const vl=nu(v[1]);if(!v[0]||!vl)return;S.x.push({id:S.n++,d:v[2]||fd(new Date()),n:v[0],v:vl});save();render();msg('Gasto lançado');},null,'Lançar');
+    case 'dx':S.x=S.x.filter(y=>y.id!=i);save();break;
     case 'maq':V.s='maq';break;
     case 'vg':V.s='gas';break;
     case 'dg':{const g=S.g.find(y=>y.id==i);if(g&&g.k=='i'&&!g.u){const x=S.i.find(y=>y.id==g.r);if(x)x.in-=g.q;}S.g=S.g.filter(y=>y.id!=i);save();break;}
     case 'gs':{
       const op=S.i.map(x=>[(x.un=='kg'?'k':x.un=='l'?'l':'i')+x.id,x.n+' (insumo)']).concat(S.m.map(x=>['m'+x.id,'Energia: '+x.n]));
       if(!op.length){msg('Cadastre um insumo ou uma máquina primeiro, no menu');return;}
-      return dlg('Lançar gasto',[{i:0,l:'Gasto com',o:op},{i:1,l:'Quantidade usada',m:'decimal',w:'ikl'},{i:2,l:'Unidade da quantidade',o:[['kg','Quilos (kg)'],['g','Gramas (g)']],w:'k'},{i:5,l:'Unidade da quantidade',o:[['l','Litros (L)'],['ml','Mililitros (ml)']],w:'l'},{i:3,l:'Tempo ligada',k:'hm',w:'m'},{i:4,l:'Data',t:'date',v:fd(new Date())}],v=>{
+      return dlg('Perdas',[{i:0,l:'Perda com',o:op},{i:1,l:'Quantidade usada',m:'decimal',w:'ikl'},{i:2,l:'Unidade da quantidade',o:[['kg','Quilos (kg)'],['g','Gramas (g)']],w:'k'},{i:5,l:'Unidade da quantidade',o:[['l','Litros (L)'],['ml','Mililitros (ml)']],w:'l'},{i:3,l:'Tempo ligada',k:'hm',w:'m'},{i:4,l:'Data',t:'date',v:fd(new Date())}],v=>{
         const d=v[5]||fd(new Date()),id=+v[0].slice(1),ins=v[0][0]!='m',x=ins?S.i.find(y=>y.id==id):null;
         let q=ins?nu(v[1]):nu(v[4]);if(!q)return;if(v[0][0]=='k'&&v[2]=='g')q/=1000;if(v[0][0]=='l'&&v[3]=='ml')q/=1000;
         if(ins){S.g.push({id:S.n++,d:d,k:'i',u:1,r:id,q:q,v:q*x.cu});}
         else{const m=S.m.find(y=>y.id==id);if(!S.tar)msg('Defina a tarifa em Energia para calcular o custo');S.g.push({id:S.n++,d:d,k:'en',r:id,q:q,v:q*m.w/1000*S.tar});}
-        save();render();msg('Gasto lançado');
+        save();render();msg('Perda lançada');
       },null,'Lançar');
     }
     case 'nm':return dlg('Nova máquina',[{i:0,l:'Nome da máquina'},{i:1,l:'Potência (watts; 1 cv = 736 W)',m:'decimal'}],v=>{if(v[0]&&nu(v[1])){S.m.push({id:S.n++,n:v[0],w:nu(v[1])});save();render();}});
@@ -634,6 +659,7 @@ document.addEventListener('touchend',e=>{
     const b=document.createElement('button');b.dataset.a='mn';b.style.display='none';document.body.appendChild(b);b.click();b.remove();
   }
 },{passive:true});
+document.addEventListener('keydown',e=>{if(e.key!='Escape')return;const ov=[...document.querySelectorAll('.ov')].pop();if(ov)ov.dispatchEvent(new MouseEvent('click',{bubbles:true}));else{const mn=document.querySelector('.mn');if(mn)mn.remove();}});
 lk=kk();try{history.replaceState(snap(),'');}catch(er){}
 try{if('serviceWorker' in navigator&&location.protocol.indexOf('http')==0)navigator.serviceWorker.register('sw.js');}catch(er){}
 render();
