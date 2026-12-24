@@ -154,9 +154,9 @@ async function restaurar(){
     else msg('Ainda não há backup para este nome');
   }catch(e){msg('Não consegui acessar a planilha');}
 }
-function dlg(t,f,ok,del,lab){
+function dlg(t,f,ok,del,lab,nl){
   const o=document.createElement('div');o.className='ov';
-  o.innerHTML='<div class="dl"><h3>'+esc(t)+'</h3>'+f.map(x=>'<label'+(x.w?' data-w="'+x.w+'"':'')+'>'+esc(x.l)+(x.k=='hm'?'<div class="rl"><div><input id="f'+x.i+'h" inputmode="numeric" maxlength="2" placeholder="00"><small>horas</small></div><b>:</b><div><input id="f'+x.i+'m" inputmode="numeric" maxlength="2" placeholder="00"><small>minutos</small></div></div>':x.o?'<select id="f'+x.i+'">'+x.o.map(o=>'<option value="'+o[0]+'"'+(o[0]==x.v?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>':'<input id="f'+x.i+'" type="'+(x.t||'text')+'" inputmode="'+(x.m||'text')+'" value="'+esc(x.v||'')+'">')+'</label>').join('')+'<div class="bt"><button class="g" id="no">Cancelar</button>'+(del?'<button class="r" id="dl">Apagar</button>':'')+'<button id="ok">'+(lab||'Salvar')+'</button></div></div>';
+  o.innerHTML='<div class="dl"><h3>'+esc(t)+'</h3>'+f.map(x=>'<label'+(x.w?' data-w="'+x.w+'"':'')+'>'+esc(x.l)+(x.k=='hm'?'<div class="rl"><div><input id="f'+x.i+'h" inputmode="numeric" maxlength="2" placeholder="00"><small>horas</small></div><b>:</b><div><input id="f'+x.i+'m" inputmode="numeric" maxlength="2" placeholder="00"><small>minutos</small></div></div>':x.o?'<select id="f'+x.i+'">'+x.o.map(o=>'<option value="'+o[0]+'"'+(o[0]==x.v?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>':'<input id="f'+x.i+'" type="'+(x.t||'text')+'" inputmode="'+(x.m||'text')+'" value="'+esc(x.v||'')+'">')+'</label>').join('')+'<div class="bt"><button class="g" id="no">'+(nl||'Cancelar')+'</button>'+(del?'<button class="r" id="dl">Apagar</button>':'')+'<button id="ok">'+(lab||'Salvar')+'</button></div></div>';
   document.body.appendChild(o);
   const q=s=>o.querySelector(s);
   const sl=q('select');if(sl&&f.some(x=>x.w)){const up=()=>o.querySelectorAll('label[data-w]').forEach(l=>{l.style.display=l.dataset.w.includes(sl.value[0])?'':'none';});sl.onchange=up;up();}
@@ -164,6 +164,8 @@ function dlg(t,f,ok,del,lab){
   q('#ok').onclick=()=>{ok(f.map(x=>x.k=='hm'?String(nu(q('#f'+x.i+'h').value)+nu(q('#f'+x.i+'m').value)/60):q('#f'+x.i).value.trim()));o.remove();};
   if(del)q('#dl').onclick=()=>{del();o.remove();};
   const a=q('input');if(a)a.focus();
+  const val=()=>JSON.stringify(f.map(x=>x.k=='hm'?q('#f'+x.i+'h').value+'|'+q('#f'+x.i+'m').value:q('#f'+x.i).value)),ini=val();
+  o.addEventListener('click',ev=>{if(ev.target!==o)return;if(val()==ini)o.remove();else dlg('Descartar o que você preencheu?',[],()=>o.remove(),null,'Descartar','Continuar');});
 }
 const R=v=>'R$ '+v.toFixed(2).replace('.',',');
 const nu=x=>parseFloat(String(x).replace(',','.'))||0;
@@ -308,8 +310,11 @@ async function compart(){
 }
 function graficoIns(x){
   if(!x)return '';
-  const L=S.g.filter(g=>g.k=='i'&&g.r==x.id).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
-  if(L.length<2)return '<p class="vz">Lance pelo menos 2 usos deste insumo (Lançar gasto) para ver a média móvel e a data esperada do próximo lançamento. Lançamentos até agora: '+L.length+'.</p>';
+  const M={};
+  S.g.forEach(g=>{if(g.k=='i'&&g.r==x.id)M[g.d]=(M[g.d]||0)+g.q;});
+  for(const k in S.r){const a=k.split('|'),pp=S.p.find(y=>y.id==a[0]),l=pp&&(pp.ins||[]).find(y=>y.i==x.id);if(l)M[a[1]]=(M[a[1]]||0)+l.q*(S.r[k].e+(x.emb?S.r[k].t:0));}
+  const L=Object.keys(M).sort().map(d=>({d:d,q:M[d]}));
+  if(L.length<2)return '<p class="vz">Precisa de pelo menos 2 dias com consumo para ver a média móvel. O consumo vem das entregas dos produtos ligados a este insumo e dos usos lançados em Gastos. Dias com consumo até agora: '+L.length+'.</p>';
   const dn=v=>{const a=v.split('-').map(Number);return Math.round(Date.UTC(a[0],a[1]-1,a[2])/864e5);},ds=n=>new Date(n*864e5).toISOString().slice(0,10).split('-').reverse().join('/');
   const t=L.map(g=>dn(g.d)),q=L.map(g=>g.q),n=L.length;
   const ma=q.map((_,i)=>{const w=q.slice(Math.max(0,i-2),i+1);return w.reduce((a,b)=>a+b,0)/w.length;});
@@ -321,12 +326,13 @@ function graficoIns(x){
   sv+='<line x1="'+sx(t[n-1])+'" y1="'+sy(ma[n-1])+'" x2="'+sx(tn)+'" y2="'+sy(ma[n-1])+'" stroke="#c4432b" stroke-width="2" stroke-dasharray="5 4"/><circle cx="'+sx(tn)+'" cy="'+sy(ma[n-1])+'" r="5" fill="#fff" stroke="#c4432b" stroke-width="2"/>';
   if(n<=8)gaps.forEach((gp,i)=>{sv+='<text x="'+((sx(t[i])+sx(t[i+1]))/2)+'" y="'+(H-10)+'" font-size="8" text-anchor="middle" fill="#5c6d60">+'+gp+'d</text>';});
   sv+='<text x="'+sx(tn)+'" y="'+(H-10)+'" font-size="8" text-anchor="middle" fill="#c4432b">próx.</text><text x="34" y="'+(H+4)+'" font-size="8" fill="#5c6d60">'+ds(t0).slice(0,5)+'</text><text x="'+(W-6)+'" y="'+(H+4)+'" font-size="8" text-anchor="end" fill="#c4432b">'+ds(tn).slice(0,5)+'</text></svg>';
+  const d30=fd(new Date(Date.now()-30*864e5)),sd=x.in-cons(x.id)-gq(x.id),md=(cons(x.id,d30)+gq(x.id,d30))/30;
   const u=v=>Math.round(v*100)/100+(x.un=='kg'?' kg':x.un=='l'?' L':' un.'),dias=tn-dn(fd(hoje));
-  return sv+'<div class="lg"><i style="background:#b5d3bd"></i>Quantidade de cada lançamento (altura)</div><div class="lg"><i style="background:#1f5b38"></i>Média móvel dos últimos 3 lançamentos</div><div class="lg"><i style="background:#c4432b"></i>Projeção até o próximo lançamento</div><p class="tot" style="padding:8px 0 0">Intervalo médio entre lançamentos: <b>'+(Math.round(G*10)/10)+' dias</b> (o +Nd no gráfico é o intervalo entre dois lançamentos).<br>Último lançamento: <b>'+ds(t[n-1])+'</b> ('+u(q[n-1])+').<br>Próximo esperado: <b>'+ds(tn)+'</b>'+(dias>=0?' (em '+dias+' dias)':' (atrasado '+(-dias)+' dias)')+', cerca de '+u(ma[n-1])+'.</p>';
+  return sv+'<div class="lg"><i style="background:#b5d3bd"></i>Consumo de cada dia (altura)</div><div class="lg"><i style="background:#1f5b38"></i>Média móvel dos últimos 3 dias de uso</div><div class="lg"><i style="background:#c4432b"></i>Projeção até o próximo uso</div><p class="tot" style="padding:8px 0 0">Intervalo médio entre dias de uso: <b>'+(Math.round(G*10)/10)+' dias</b> (o +Nd é o intervalo entre dois dias de uso).<br>Último uso: <b>'+ds(t[n-1])+'</b> ('+u(q[n-1])+').<br>Próximo uso esperado: <b>'+ds(tn)+'</b>'+(dias>=0?' (em '+dias+' dias)':' (atrasado '+(-dias)+' dias)')+', cerca de '+u(ma[n-1])+'.<br>Estoque atual: <b>'+u(Math.max(sd,0))+'</b>'+(md>0&&sd>0?'. Pelo consumo dos últimos 30 dias, dura cerca de <b>'+Math.floor(sd/md)+' dias</b> (até '+ds(dn(fd(hoje))+Math.floor(sd/md))+').':'.')+'</p>';
 }
 function chBtns(){return '<div class="ch">'+[['pie','Pizza'],['bar','Barras'],['line','Linhas']].map(x=>'<button data-a="ct" data-v="'+x[0]+'" class="'+(V.ct==x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div>';}
 function mig(){
-  S.k=S.k||[];
+  S.k=S.k||[];S.e=S.e||[];
   S.p.forEach(p=>{
     if(!(p.k&&S.k.find(x=>x.id==p.k))){const nm=String(p.n).trim().toLowerCase();let k=S.k.find(x=>x.n.trim().toLowerCase()==nm);if(!k){k={id:S.n++,n:p.n,un:p.un||'un'};S.k.push(k);}p.k=k.id;}
     const k=S.k.find(x=>x.id==p.k);
@@ -340,7 +346,7 @@ function syncK(k){S.p.forEach(p=>{if(p.k==k.id){p.pr=(k.pr||[]).map(x=>({d:x.d,v
 function gq(iid,from){let t=0;S.g.forEach(g=>{if(g.k=='i'&&g.u&&g.r==iid&&(!from||g.d>=from))t+=g.q;});return t;}
 function resumoM(ym,cid){
   const q=ym.split('-').map(Number),n=new Date(q[0],q[1],0).getDate(),Z=()=>Array(n).fill(0);
-  const D={ent:Z(),rec:Z(),tro:Z(),ins:Z(),ene:Z(),imp:Z()};
+  const D={ent:Z(),rec:Z(),tro:Z(),ins:Z(),ene:Z(),imp:Z(),com:Z()};
   for(const k in S.r){
     const a=k.split('|');if(!a[1].startsWith(ym))continue;
     const p=S.p.find(x=>x.id==a[0]);if(!p||(cid&&p.c!=cid))continue;
@@ -348,11 +354,12 @@ function resumoM(ym,cid){
     D.rec[di]+=rc;D.tro[di]+=r.t*pr;D.imp[di]+=rc*(p.ti||0)/100;D.ent[di]+=r.e*pr;if(!cid)D.ins[di]+=cs(p,r.e,r.t);
   }
   if(!cid)S.g.forEach(g=>{if(g.d.startsWith(ym))(g.k=='en'?D.ene:D.ins)[+g.d.slice(8)-1]+=g.v;});
+  if(!cid)S.e.forEach(e=>{if(e.d.startsWith(ym))D.com[+e.d.slice(8)-1]+=e.v;});
   return D;
 }
 function grafico(ym,cid,tp){
   const ct=tp||V.ct,D=resumoM(ym,cid),SM=a=>a.reduce((x,y)=>x+y,0),n=D.rec.length;
-  const it=(cid?[['Entregas','ent','#2e7d4f'],['Receita','rec','#7fbf8f'],['Trocas','tro','#e8836f'],['Imposto','imp','#d9534f']]:[['Receita','rec','#2e7d4f'],['Trocas','tro','#e8836f'],['Insumos','ins','#c4432b'],['Energia','ene','#8f2a1a'],['Imposto','imp','#d9534f']]).map(x=>({n:x[0],c:x[2],v:SM(D[x[1]])}));
+  const it=(cid?[['Entregas','ent','#2e7d4f'],['Receita','rec','#7fbf8f'],['Trocas','tro','#e8836f'],['Imposto','imp','#d9534f']]:[['Receita','rec','#2e7d4f'],['Trocas','tro','#e8836f'],['Insumos','ins','#c4432b'],['Energia','ene','#8f2a1a'],['Imposto','imp','#d9534f'],['Gastos','com','#7a1f12']]).map(x=>({n:x[0],c:x[2],v:SM(D[x[1]])}));
   if(!it.some(x=>x.v>0))return '<p class="vz">Sem lançamentos neste mês.</p>';
   const res=cid?it[1].v-it[3].v:it[0].v-it[2].v-it[3].v-it[4].v;
   let g='';
@@ -392,7 +399,7 @@ function render(){
   if((V.s=='cal'||V.s=='prd')&&!pr)V.s='cli';
   if(V.s=='kp'&&!S.k.find(y=>y.id==V.kid))V.s='cat';
   if(V.s=='cli'){
-    h=bar('Entregas de verdura','','')+'<div class="aj" style="padding:10px 10px 0"><button data-a="gs">Lançar gasto (insumo ou energia)</button><button data-a="vg" style="background:#e6ebe2;color:var(--i)">Ver gastos do mês</button></div>'+alHtml()+mesnav()+'<div data-a="res" class="hm"><div class="gf">'+grafico(V.ym,0,'bar')+'</div></div>'
+    h=bar('Entregas de verdura','','')+alHtml()+mesnav()+'<div data-a="res" class="hm"><div class="gf">'+grafico(V.ym,0,'bar')+'</div></div><div class="aj" style="padding:0 10px"><button data-a="gs" style="background:var(--t)">Gastos</button></div>'
      +(S.c.length?'<ul>'+S.c.map(c=>'<li data-a="vc" data-i="'+c.id+'"><b>'+esc(c.n)+'</b><span>›</span>'+bc(c.id,V.ym)+'</li>').join('')+'</ul>':'<p class="vz">Nenhum cliente ainda.</p>')+'<div class="aj" style="padding:4px 10px 0"><button data-a="nc">+ Cadastrar cliente</button></div>'
      ;
   }else if(V.s=='pro'){
@@ -462,8 +469,9 @@ function render(){
   }else if(V.s=='gas'||V.s=='gsd'){
     const D=resumoM(V.ym),SM=a=>a.reduce((x,y)=>x+y,0),rc=SM(D.rec),lq=rc-SM(D.ins)-SM(D.ene)-SM(D.imp),G={};
     S.g.filter(g=>g.d.startsWith(V.ym)).forEach(g=>{const k=g.k+g.r,o=G[k]=G[k]||{k:k,en:g.k=='en',r:g.r,q:0,v:0,L:[]};o.q+=g.q;o.v+=g.v;o.L.push(g);});
+    S.e.filter(e=>e.d.startsWith(V.ym)).forEach(e=>{const k='c'+e.i,o=G[k]=G[k]||{k:k,en:false,c:true,r:e.i,q:0,v:0,L:[]};o.q+=e.q;o.v+=e.v;o.L.push(e);});
     if(V.s=='gsd'&&!G[V.gk])V.s='gas';
-    const nm=o=>o.en?(S.m.find(m=>m.id==o.r)||{n:'Máquina'}).n+' (energia)':(S.i.find(x=>x.id==o.r)||{n:'Insumo'}).n;
+    const nm=o=>o.en?(S.m.find(m=>m.id==o.r)||{n:'Máquina'}).n+' (energia)':(S.i.find(x=>x.id==o.r)||{n:'Insumo'}).n+(o.c?' (compra)':'');
     const qt=(o,q)=>o.en?hm(q):qf(S.i.find(y=>y.id==o.r),q);
     const bar2=v=>{const pp=rc>0?Math.min(v/rc*100,100):0;return rc>0?'<div class="sb"><i style="width:'+(100-pp)+'%;background:var(--v)"></i><i style="width:'+pp+'%;background:var(--t)"></i></div>':'';};
     const pct=v=>rc>0?Math.round(v/rc*1000)/10+'% da receita':'sem receita no mês';
@@ -472,7 +480,7 @@ function render(){
       h=bar('Gastos do mês','','cli')+mesnav()+(A.length?'<ul>'+A.map(o=>'<li data-a="gsd" data-k="'+o.k+'"><div><b>'+esc(nm(o))+'</b><br><small>'+qt(o,o.q)+' · '+o.L.length+' lançamento(s)</small></div><span><b class="t">'+R(o.v)+'</b></span>'+bar2(o.v)+'<small style="width:100%;margin-top:6px;color:var(--m)">'+pct(o.v)+'</small></li>').join('')+'</ul><p class="tot">Toque em um item para ver os dias lançados.</p>':'<p class="vz">Nenhum gasto lançado neste mês.</p>');
     }else{
       const o=G[V.gk];
-      h=bar(nm(o),'Gastos do mês','gas')+mesnav()+'<div class="gf"><b>Impacto na renda líquida</b>'+bar2(o.v)+'<p class="tot" style="padding:6px 0 0">Verde: receita do mês ('+R(rc)+'). Vermelho: este gasto ('+R(o.v)+', '+pct(o.v)+').<br>Renda líquida do mês: <b class="'+(lq>=0?'e':'t')+'">'+R(lq)+'</b>. Sem este gasto seria <b>'+R(lq+o.v)+'</b>.</p></div><ul>'+o.L.sort((a,b)=>a.d<b.d?1:-1).map(g=>'<li><div><b>'+g.d.split('-').reverse().join('/')+'</b><br><small>'+qt(o,g.q)+' · '+R(g.v)+'</small></div><button data-a="dg" data-i="'+g.id+'">×</button></li>').join('')+'</ul>';
+      h=bar(nm(o),'Gastos do mês','gas')+mesnav()+'<div class="gf"><b>Impacto na renda líquida</b>'+bar2(o.v)+'<p class="tot" style="padding:6px 0 0">Verde: receita do mês ('+R(rc)+'). Vermelho: este gasto ('+R(o.v)+', '+pct(o.v)+').<br>'+(o.c?'Compra de estoque: o resultado do mês considera o consumo dos insumos, e esta compra aparece na barra Gastos do gráfico.':'Renda líquida do mês: <b class="'+(lq>=0?'e':'t')+'">'+R(lq)+'</b>. Sem este gasto seria <b>'+R(lq+o.v)+'</b>.')+'</p></div><ul>'+o.L.sort((a,b)=>a.d<b.d?1:-1).map(g=>'<li><div><b>'+g.d.split('-').reverse().join('/')+'</b><br><small>'+qt(o,g.q)+' · '+R(g.v)+'</small></div><button data-a="'+(o.c?'de':'dg')+'" data-i="'+g.id+'">×</button></li>').join('')+'</ul>';
     }
   }else if(V.s=='maq'){
     h=bar('Energia','Máquinas e tempo ligado','cli')+mesnav()
@@ -519,15 +527,16 @@ document.addEventListener('click',e=>{
     case 'vp':V.s='cal';V.pid=i;break;
     case 'mm':V.ym=sh(V.ym,-1);break;
     case 'mp':V.ym=sh(V.ym,1);break;
-    case 'mn':{const o=document.createElement('div');o.className='mn';o.innerHTML='<div><h2>Menu</h2><p data-a="cli">Clientes</p><p data-a="cat">Produtos</p><p data-a="res">Resumo gráfico</p><p data-a="ins">Estoque</p><p data-a="maq">Energia (máquinas)</p><p data-a="rel">Relatório para imprimir</p><p data-a="aj" class="fim">Ajustes</p></div>';document.body.appendChild(o);return;}
+    case 'mn':{const o=document.createElement('div');o.className='mn';o.innerHTML='<div><h2>Menu</h2><p data-a="cli">Clientes</p><p data-a="cat">Produtos</p><p data-a="res">Resumo gráfico</p><p data-a="ins">Estoque</p><p data-a="vg">Gastos do mês</p><p data-a="maq">Energia (máquinas)</p><p data-a="rel">Relatório para imprimir</p><p data-a="aj" class="fim">Ajustes</p></div>';document.body.appendChild(o);return;}
     case 'cal':V.s='cal';break;
     case 'ins':V.s='ins';break;
     case 'prd':V.s='prd';break;
     case 'ct':V.ct=b.dataset.v;break;
     case 'cm':V.cm=b.dataset.v;break;
-    case 'ni':return dlg('Novo insumo',[{i:0,l:'Nome (ex: caixa plástica)'},{i:1,l:'Custo por unidade ou por Kg (R$)',m:'decimal'},{i:2,l:'Tipo',o:[[2,'Adubo (cadastre cada um separado)'],[0,'Outro insumo'],[1,'Embalagem']]},{i:3,l:'Quantidade em estoque agora',m:'decimal'},{i:4,l:'Controlado em',o:[['un','Unidade'],['kg','Kg'],['l','Litros']]},{i:5,l:'Avisar quando durar menos de (dias)',m:'numeric',v:'7'}],v=>{if(v[0]){S.i.push({id:S.n++,n:v[0],cu:nu(v[1]),tp:+v[2],emb:+v[2]==1?1:0,un:v[4],av:nu(v[5])||7,in:nu(v[3])});save();render();}});
+    case 'ni':return dlg('Novo insumo',[{i:0,l:'Nome (ex: caixa plástica)'},{i:1,l:'Custo total pago por esse estoque (R$). É quanto você gastou, não o valor por unidade. Pode deixar vazio',m:'decimal'},{i:2,l:'Tipo',o:[[2,'Adubo (cadastre cada um separado)'],[0,'Outro insumo'],[1,'Embalagem']]},{i:3,l:'Quantidade em estoque agora',m:'decimal'},{i:4,l:'Controlado em',o:[['un','Unidade'],['kg','Kg'],['l','Litros']]},{i:5,l:'Avisar quando durar menos de (dias)',m:'numeric',v:'7'},{i:6,l:'Data da compra',t:'date',v:fd(new Date())}],v=>{if(v[0]){const id=S.n++,qn=nu(v[3]),tt=nu(v[1]);S.i.push({id:id,n:v[0],cu:qn&&tt?tt/qn:0,tp:+v[2],emb:+v[2]==1?1:0,un:v[4],av:nu(v[5])||7,in:qn});if(qn&&tt)S.e.push({id:S.n++,d:v[6]||fd(new Date()),i:id,q:qn,v:tt});save();render();}});
     case 'ei':{const x=S.i.find(y=>y.id==i);return dlg('Editar insumo',[{i:0,l:'Nome',v:x.n},{i:1,l:'Custo por unidade ou por Kg (R$)',m:'decimal',v:x.cu},{i:2,l:'Tipo',o:[[2,'Adubo (cadastre cada um separado)'],[0,'Outro insumo'],[1,'Embalagem']],v:x.tp!=null?x.tp:(x.emb?1:0)},{i:4,l:'Controlado em',o:[['un','Unidade'],['kg','Kg'],['l','Litros']],v:x.un||'un'},{i:5,l:'Avisar quando durar menos de (dias)',m:'numeric',v:x.av||7},{i:6,l:'Total que já entrou no estoque (corrija aqui se lançou errado ou em duplicidade)',m:'decimal',v:x.in}],v=>{if(v[0]){x.n=v[0];x.cu=nu(v[1]);x.tp=+v[2];x.emb=x.tp==1?1:0;x.un=v[3];x.av=nu(v[4])||7;x.in=nu(v[5]);save();render();}},()=>dlg('Apagar este insumo? Ele some do estoque e das ligações com produtos. Os gastos já lançados continuam no histórico.',[],()=>{S.i=S.i.filter(y=>y.id!=i);S.p.forEach(p=>{p.ins=(p.ins||[]).filter(l=>l.i!=i);});S.k.forEach(k=>{k.ins=(k.ins||[]).filter(l=>l.i!=i);});save();render();},null,'Apagar'));}
-    case 'ent':{const x=S.i.find(y=>y.id==i);return dlg('Entrada de estoque: '+x.n,[{i:0,l:'Quantidade comprada ('+(x.un=='kg'?'kg':x.un=='l'?'litros':'unidades')+')',m:'decimal'},{i:1,l:'Novo custo por unidade (vazio mantém o atual)',m:'decimal'}],v=>{const q=nu(v[0]);if(!q)return;if(v[1])x.cu=nu(v[1]);x.in+=q;save();render();},null,'Adicionar');}
+    case 'ent':{const x=S.i.find(y=>y.id==i),u=x.un=='kg'?'kg':x.un=='l'?'litros':'unidades';return dlg('Entrada de estoque: '+x.n,[{i:0,l:'Quantidade comprada ('+u+')',m:'decimal'},{i:1,l:'Custo total pago (R$). É quanto você gastou para repor, não o valor por unidade',m:'decimal'},{i:2,l:'Data da compra',t:'date',v:fd(new Date())}],v=>{const q=nu(v[0]),tt=nu(v[1]);if(!q)return;x.in+=q;if(tt){x.cu=tt/q;S.e.push({id:S.n++,d:v[2]||fd(new Date()),i:x.id,q:q,v:tt});}save();render();},null,'Adicionar');}
+    case 'de':{const e=S.e.find(y=>y.id==i);if(e){const x=S.i.find(y=>y.id==e.i);if(x)x.in-=e.q;}S.e=S.e.filter(y=>y.id!=i);save();break;}
     case 'np2':return dlg('Novo preço de venda',[{i:0,l:'Preço por unidade (R$)',m:'decimal'},{i:1,l:'Vale a partir de',t:'date',v:fd(new Date())}],v=>{const k=S.k.find(y=>y.id==V.kid),pv=nu(v[0]);if(!pv||!v[1])return;k.pr=(k.pr||[]).filter(x=>x.d!=v[1]);k.pr.push({d:v[1],v:pv});k.pr.sort((m,n)=>m.d<n.d?-1:1);syncK(k);save();render();});
     case 'dpr':{const k=S.k.find(y=>y.id==V.kid),d=b.dataset.d;return dlg('Cancelar a alteração de preço de '+d.split('-').reverse().join('/')+'? O preço volta ao valor anterior a essa data.',[],()=>{k.pr=k.pr.filter(x=>x.d!=d);syncK(k);save();render();},null,'Sim, cancelar');}
     case 'ti':{const k=S.k.find(y=>y.id==V.kid);return dlg('Imposto sobre a venda (%)',[{i:0,l:'Percentual',m:'decimal',v:k.ti||''}],v=>{k.ti=nu(v[0]);syncK(k);save();render();});}
