@@ -549,7 +549,7 @@ function tot(pid,ym){let e=0,t=0;for(const k in S.r){const a=k.split('|');if(a[0
 function bar(t,sub,back,ex){return '<div class="hd">'+'<button class="g" data-a="'+(back||'mn')+'">'+(back?'‹':'☰')+'</button>'+'<div class="ht">'+esc(t)+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>'+(back?'<button class="g" data-a="home" aria-label="Início" title="Início">'+HOMEI+'</button>':'')+(ex||'')+'</div>';}
 function mesnav(){const p=V.ym.split('-');return '<div class="mes"><button data-a="mm">‹</button><b>'+MES[p[1]-1]+' '+p[0]+'</b><button data-a="mp">›</button></div>';}
 
-let lk='',idx=0;
+let lk='',idx=0,floor=0;
 const kk=()=>[V.s,V.cid,V.pid,V.gk,V.ii,V.kid,V.bk].join('|');
 const snap=()=>({s:V.s,cid:V.cid,pid:V.pid,gk:V.gk,ii:V.ii,kid:V.kid,bk:V.bk,rl:V.rl});
 function render(){
@@ -683,7 +683,7 @@ document.addEventListener('click',e=>{
   const a=b.dataset.a,i=+b.dataset.i;
   switch(a){
     case 'cli':V.s='cli';break;
-    case 'home':if(idx>0){history.go(-idx);setTimeout(()=>{if(V.s!='cli'||idx>0){idx=0;V.s='cli';render();}},400);return;}V.s='cli';break;
+    case 'home':if(idx>0){const t0=idx;history.go(-idx);setTimeout(()=>{if(idx>=t0){floor=0;V.s='cli';render();floor=idx;}},1200);return;}V.s='cli';break;
     case 'res':V.s='res';break;
     case 'aj':V.s='aj';break;
     case 'pro':V.s='pro';break;
@@ -803,7 +803,7 @@ document.addEventListener('change',e=>{if(e.target.id=='rt'){$('#rcw').style.dis
 window.addEventListener('popstate',e=>{
   const ov=document.querySelectorAll('.ov,.mn');
   if(ov.length){ov.forEach(x=>x.remove());try{history.pushState(Object.assign(snap(),{n:idx}),'');}catch(er){}return;}
-  if(e.state){if(e.state.n!=null)idx=e.state.n;Object.assign(V,e.state);lk=kk();window.scrollTo(0,0);render();}
+  if(e.state){if(e.state.n!=null&&e.state.n<floor){try{history.go(-(e.state.n+1));}catch(er){}return;}if(e.state.n!=null)idx=e.state.n;Object.assign(V,e.state);lk=kk();window.scrollTo(0,0);render();}
 });
 let tx=0,ty=0,tg=null;
 document.addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY;tg=e.target;},{passive:true});
@@ -817,7 +817,8 @@ document.addEventListener('touchend',e=>{
   }
 },{passive:true});
 document.addEventListener('keydown',e=>{if(e.key!='Escape')return;const ov=[...document.querySelectorAll('.ov')].pop();if(ov)ov.dispatchEvent(new MouseEvent('click',{bubbles:true}));else{const mn=document.querySelector('.mn');if(mn)mn.remove();}});
-lk=kk();try{history.replaceState(Object.assign(snap(),{n:0}),'');}catch(er){}
+try{const h0=history.state;if(h0&&h0.n!=null){idx=h0.n;Object.assign(V,h0);}}catch(er){}
+lk=kk();try{history.replaceState(Object.assign(snap(),{n:idx}),'');}catch(er){}
 try{if('serviceWorker' in navigator&&location.protocol.indexOf('http')==0)navigator.serviceWorker.register('sw.js');}catch(er){}
 render();
 </script>
