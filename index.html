@@ -126,6 +126,72 @@ li[data-a]:hover{background:#f4f8f1}
 .mn div{max-width:340px}
 }
 @media(min-width:1200px){#app{max-width:1120px}.fab{right:max(18px,calc((100vw - 1120px)/2 + 18px))}}
+:root{--sh:0 1px 2px rgba(20,60,30,.06),0 8px 22px rgba(20,60,30,.08)}
+body{background:linear-gradient(180deg,#e3ecde 0,#eef2ea 260px) fixed}
+.hd{background:linear-gradient(135deg,#1b5333 0%,#2e7d4f 100%);box-shadow:0 6px 20px rgba(31,91,56,.35);border-radius:0 0 20px 20px}
+.hd .ht{letter-spacing:.2px}
+.hd button{box-shadow:none;display:inline-flex;align-items:center;justify-content:center}
+.hd button svg{display:block}
+button{transition:transform .12s ease,box-shadow .2s ease,filter .2s ease;box-shadow:0 2px 8px rgba(31,91,56,.25);background:linear-gradient(135deg,#2e7d4f,#26693f)}
+button.g{box-shadow:none}
+button.g:hover{background:rgba(255,255,255,.28)}
+button:hover{filter:brightness(1.08)}
+button:active{transform:scale(.95)}
+[data-a]{cursor:pointer}
+li,.gf,.rs,.pr{box-shadow:var(--sh);border-radius:14px;border-color:rgba(46,125,79,.14)}
+.gf{background:linear-gradient(180deg,#fff,#fafcf8)}
+li{transition:transform .15s ease,box-shadow .2s ease}
+li:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(20,60,30,.08),0 14px 28px rgba(20,60,30,.13)}
+.d{transition:transform .12s ease,box-shadow .2s ease,background .2s ease}
+.d:hover{transform:translateY(-2px);box-shadow:var(--sh);background:#f2f9ef}
+.d.hj{animation:pulse 2.4s ease-in-out infinite}
+.fab{background:linear-gradient(135deg,#2e7d4f,#1f5b38)}
+.fab:hover{transform:scale(1.08) rotate(90deg)}
+.ba{font-weight:600}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes slideup{from{opacity:0;transform:translateY(46px)}}
+@keyframes slidein{from{transform:translateX(-100%)}}
+@keyframes sx{from{transform:scaleX(0)}}
+@keyframes grow{from{transform:scaleY(0)}}
+@keyframes pop{from{opacity:0;transform:scale(0)}}
+@keyframes draw{from{stroke-dashoffset:1}}
+@keyframes toastin{from{opacity:0;transform:translate(-50%,12px)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(46,125,79,.4)}50%{box-shadow:0 0 0 7px rgba(46,125,79,0)}}
+#app>*:not(.hd){animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
+#app>*:nth-child(3){animation-delay:.05s}
+#app>*:nth-child(4){animation-delay:.1s}
+#app>*:nth-child(5){animation-delay:.15s}
+#app>*:nth-child(n+6){animation-delay:.2s}
+li{animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
+li:nth-child(2){animation-delay:.05s}
+li:nth-child(3){animation-delay:.1s}
+li:nth-child(4){animation-delay:.15s}
+li:nth-child(5){animation-delay:.2s}
+li:nth-child(n+6){animation-delay:.25s}
+.ov,.mn{animation:fade .2s ease both}
+.dl{animation:slideup .32s cubic-bezier(.2,.8,.2,1) both}
+.mn>div{animation:slidein .32s cubic-bezier(.2,.8,.2,1) both}
+.toast{animation:toastin .25s ease both}
+.tw span{transform-origin:bottom;animation:grow .9s cubic-bezier(.2,.8,.2,1) both}
+.tw div:nth-child(2) span{animation-delay:.08s}
+.tw div:nth-child(3) span{animation-delay:.16s}
+.tw div:nth-child(4) span{animation-delay:.24s}
+.tw div:nth-child(5) span{animation-delay:.32s}
+.tw div:nth-child(6) span{animation-delay:.4s}
+.tw b{animation:fade .6s .6s both}
+.sb i,.hb span{animation:sx 1s cubic-bezier(.2,.8,.2,1) both}
+.sb i:first-child,.hb span{transform-origin:left}
+.sb i:last-child{transform-origin:right}
+.ln{stroke-dasharray:1;animation:draw 1.3s ease both}
+.sl{transform-origin:100px 100px;animation:pop .8s cubic-bezier(.2,.8,.2,1) both}
+.sl:nth-of-type(2){animation-delay:.12s}
+.sl:nth-of-type(3){animation-delay:.24s}
+.sl:nth-of-type(4){animation-delay:.36s}
+.sl:nth-of-type(5){animation-delay:.48s}
+.sl:nth-of-type(6){animation-delay:.6s}
+.gf svg text{animation:fade .6s .7s both}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -140,6 +206,7 @@ let C=JSON.parse(localStorage.getItem(KC)||'{}');
 const hoje=new Date();
 let V={s:'cli',cid:0,pid:0,ct:'pie',cm:'e',ym:hoje.getFullYear()+'-'+String(hoje.getMonth()+1).padStart(2,'0')};
 const MES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const HOMEI='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5L12 4l9 7.5"/><path d="M5.5 10v10h4.5v-6h4v6h4.5V10"/></svg>';
 const WV=/Android/.test(navigator.userAgent)&&(/; wv\)/.test(navigator.userAgent)||/Version\/4\.0/.test(navigator.userAgent));
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -206,7 +273,7 @@ function grafQ(ym){
   const q=ym.split('-').map(Number),n=new Date(q[0],q[1],0).getDate(),E=Array(n).fill(0),T=Array(n).fill(0);
   for(const k in S.r){const a=k.split('|');if(a[1].startsWith(ym)&&S.p.find(x=>x.id==a[0])){E[+a[1].slice(8)-1]+=S.r[k].e;T[+a[1].slice(8)-1]+=S.r[k].t;}}
   const m0=Math.max(...E,...T,1);let st=25;while(m0/st>10)st*=2;const mx=Math.ceil(m0/st)*st,W=300,H=120,sx=i=>34+i*(W-44)/Math.max(n-1,1),sy=v=>H-10-v/mx*(H-20);
-  const pl=(a,c)=>'<polyline fill="none" stroke="'+c+'" stroke-width="2.5" points="'+a.map((v,i)=>sx(i)+','+sy(v)).join(' ')+'"/>';
+  const pl=(a,c)=>'<polyline class="ln" pathLength="1" fill="none" stroke="'+c+'" stroke-width="2.5" points="'+a.map((v,i)=>sx(i)+','+sy(v)).join(' ')+'"/>';
   const te=Math.round(E.reduce((x,y)=>x+y,0)*100)/100,tt=Math.round(T.reduce((x,y)=>x+y,0)*100)/100;
   return '<svg viewBox="0 0 '+W+' '+(H+4)+'" width="100%">'+grade(mx,st,sy,W,v=>v)+pl(E,'#2e7d4f')+pl(T,'#c4432b')+'</svg><p class="tot" style="padding:4px 0 0"><b class="e">Entregue: '+te+'</b> · <b class="t">Trocado: '+tt+'</b> · diferença '+Math.round((te-tt)*100)/100+'</p>';
 }
@@ -343,7 +410,7 @@ function graficoIns(x){
   const gaps=t.slice(1).map((v,i)=>v-t[i]),G=gaps.reduce((a,b)=>a+b,0)/gaps.length,tn=t[n-1]+Math.max(Math.round(G),1);
   const W=300,H=170,m0=Math.max(...q,...ma,0.0001),st=nice(m0),mx=Math.ceil(m0/st)*st,t0=t[0],span=Math.max(tn-t0,1);
   const sx=v=>34+(v-t0)/span*(W-44),sy=v=>H-26-v/mx*(H-40);
-  const pl=(a,c,w)=>'<polyline fill="none" stroke="'+c+'" stroke-width="'+w+'" points="'+a.map((v,i)=>sx(t[i])+','+sy(v)).join(' ')+'"/>';
+  const pl=(a,c,w)=>'<polyline class="ln" pathLength="1" fill="none" stroke="'+c+'" stroke-width="'+w+'" points="'+a.map((v,i)=>sx(t[i])+','+sy(v)).join(' ')+'"/>';
   let sv='<svg viewBox="0 0 '+W+' '+(H+8)+'" width="100%">'+grade(mx,st,sy,W,v=>Math.round(v*100)/100)+pl(q,'#b5d3bd',2)+pl(ma,'#1f5b38',3);
   sv+='<line x1="'+sx(t[n-1])+'" y1="'+sy(ma[n-1])+'" x2="'+sx(tn)+'" y2="'+sy(ma[n-1])+'" stroke="#c4432b" stroke-width="2" stroke-dasharray="5 4"/><circle cx="'+sx(tn)+'" cy="'+sy(ma[n-1])+'" r="5" fill="#fff" stroke="#c4432b" stroke-width="2"/>';
   if(n<=8)gaps.forEach((gp,i)=>{sv+='<text x="'+((sx(t[i])+sx(t[i+1]))/2)+'" y="'+(H-10)+'" font-size="8" text-anchor="middle" fill="#5c6d60">+'+gp+'d</text>';});
@@ -443,7 +510,7 @@ function grafico(ym,cid,tp){
   if(ct=='line'){
     const pe=D.ent.map((v,i)=>D.tro[i]+D.ins[i]+D.ene[i]+D.imp[i]+D.avu[i]),m0=Math.max(...D.ent,...pe,1),st=nice(m0),mx=Math.ceil(m0/st)*st,W=300,H=140;
     const sx=i=>34+i*(W-44)/Math.max(n-1,1),sy=v=>H-10-v/mx*(H-20);
-    const pl=(a,c)=>'<polyline fill="none" stroke="'+c+'" stroke-width="2.5" points="'+a.map((v,i)=>sx(i)+','+sy(v)).join(' ')+'"/>';
+    const pl=(a,c)=>'<polyline class="ln" pathLength="1" fill="none" stroke="'+c+'" stroke-width="2.5" points="'+a.map((v,i)=>sx(i)+','+sy(v)).join(' ')+'"/>';
     g='<svg viewBox="0 0 '+W+' '+(H+14)+'" width="100%">'+grade(mx,st,sy,W,v=>Math.round(v))+pl(D.ent,'#2e7d4f')+pl(pe,'#c4432b')+'<text x="10" y="'+(H+11)+'" font-size="10" fill="#5c6d60">dia 1</text><text x="'+(W-10)+'" y="'+(H+11)+'" font-size="10" text-anchor="end" fill="#5c6d60">dia '+n+'</text></svg>';
   }else if(ct=='bar'){
     const mx=Math.max(...it.map(x=>x.v));
@@ -453,7 +520,7 @@ function grafico(ym,cid,tp){
     const pv=[...it.filter(x=>['Trocas','Insumos','Energia','Imposto'].includes(x.n)),{n:'Gastos',c:'#b3541e',v:SM(D.avu)},{n:'Renda líquida',c:'#2e7d4f',v:Math.max(res,0)}].filter(x=>x.v>0),T=pv.reduce((t,x)=>t+x.v,0);let a0=-Math.PI/2,sv='';
     pv.forEach(x=>{
       const a1=a0+x.v/T*2*Math.PI,lg=a1-a0>Math.PI?1:0;
-      sv+=pv.length==1?'<circle cx="100" cy="100" r="90" fill="'+x.c+'"/>':'<path d="M100 100L'+(100+90*Math.cos(a0))+' '+(100+90*Math.sin(a0))+'A90 90 0 '+lg+' 1 '+(100+90*Math.cos(a1))+' '+(100+90*Math.sin(a1))+'Z" fill="'+x.c+'"/>';
+      sv+=pv.length==1?'<circle class="sl" cx="100" cy="100" r="90" fill="'+x.c+'"/>':'<path class="sl" d="M100 100L'+(100+90*Math.cos(a0))+' '+(100+90*Math.sin(a0))+'A90 90 0 '+lg+' 1 '+(100+90*Math.cos(a1))+' '+(100+90*Math.sin(a1))+'Z" fill="'+x.c+'"/>';
       if(x.v/T>=.07){const md=(a0+a1)/2,cx=100+58*Math.cos(md),cy=100+58*Math.sin(md),nm=x.n=='Renda líquida'?'Líquida':x.n;sv+='<text font-size="9" font-weight="700" fill="#fff" text-anchor="middle"><tspan x="'+cx+'" y="'+(cy-1)+'">'+nm+'</tspan><tspan x="'+cx+'" y="'+(cy+10)+'">'+Math.round(x.v/EN*100)+'%</tspan></text>';}
       a0=a1;
     });
@@ -463,10 +530,10 @@ function grafico(ym,cid,tp){
 }
 function sh(ym,d){let p=ym.split('-').map(Number),y=p[0],m=p[1]+d;if(m<1){m=12;y--;}if(m>12){m=1;y++;}return y+'-'+String(m).padStart(2,'0');}
 function tot(pid,ym){let e=0,t=0;for(const k in S.r){const a=k.split('|');if(a[0]==pid&&a[1].startsWith(ym)){e+=S.r[k].e;t+=S.r[k].t;}}return [Math.round(e*100)/100,Math.round(t*100)/100];}
-function bar(t,sub,back,ex){return '<div class="hd">'+'<button class="g" data-a="'+(back||'mn')+'">'+(back?'‹':'☰')+'</button>'+'<div class="ht">'+esc(t)+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>'+(back?'<button class="g" data-a="cli">HOME</button>':'')+(ex||'')+'</div>';}
+function bar(t,sub,back,ex){return '<div class="hd">'+'<button class="g" data-a="'+(back||'mn')+'">'+(back?'‹':'☰')+'</button>'+'<div class="ht">'+esc(t)+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>'+(back?'<button class="g" data-a="home" aria-label="Início" title="Início">'+HOMEI+'</button>':'')+(ex||'')+'</div>';}
 function mesnav(){const p=V.ym.split('-');return '<div class="mes"><button data-a="mm">‹</button><b>'+MES[p[1]-1]+' '+p[0]+'</b><button data-a="mp">›</button></div>';}
 
-let lk='';
+let lk='',idx=0;
 const kk=()=>[V.s,V.cid,V.pid,V.gk,V.ii,V.kid,V.bk].join('|');
 const snap=()=>({s:V.s,cid:V.cid,pid:V.pid,gk:V.gk,ii:V.ii,kid:V.kid,bk:V.bk,rl:V.rl});
 function render(){
@@ -590,7 +657,7 @@ function render(){
      +'<p>Depois de salvar o nome e o link, cada alteração é enviada sozinha para a planilha. Seus dados ficam separados dos de outras pessoas que usem o mesmo link.</p></div>';
   }
   $('#app').innerHTML=h;
-  if(kk()!=lk){lk=kk();window.scrollTo(0,0);try{history.pushState(snap(),'');}catch(er){}}
+  if(kk()!=lk){lk=kk();idx++;window.scrollTo(0,0);try{history.pushState(Object.assign(snap(),{n:idx}),'');}catch(er){}}
 }
 
 document.addEventListener('click',e=>{
@@ -600,6 +667,7 @@ document.addEventListener('click',e=>{
   const a=b.dataset.a,i=+b.dataset.i;
   switch(a){
     case 'cli':V.s='cli';break;
+    case 'home':if(idx>0){history.go(-idx);setTimeout(()=>{if(V.s!='cli'||idx>0){idx=0;V.s='cli';render();}},400);return;}V.s='cli';break;
     case 'res':V.s='res';break;
     case 'aj':V.s='aj';break;
     case 'pro':V.s='pro';break;
@@ -718,8 +786,8 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{if(e.target.id=='rt'){$('#rcw').style.display=e.target.value=='cli'?'block':'none';$('#rck').style.display=(e.target.value=='fat'||e.target.value=='des')?'none':'block';}});
 window.addEventListener('popstate',e=>{
   const ov=document.querySelectorAll('.ov,.mn');
-  if(ov.length){ov.forEach(x=>x.remove());try{history.pushState(snap(),'');}catch(er){}return;}
-  if(e.state){Object.assign(V,e.state);lk=kk();window.scrollTo(0,0);render();}
+  if(ov.length){ov.forEach(x=>x.remove());try{history.pushState(Object.assign(snap(),{n:idx}),'');}catch(er){}return;}
+  if(e.state){if(e.state.n!=null)idx=e.state.n;Object.assign(V,e.state);lk=kk();window.scrollTo(0,0);render();}
 });
 let tx=0,ty=0,tg=null;
 document.addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY;tg=e.target;},{passive:true});
@@ -733,7 +801,7 @@ document.addEventListener('touchend',e=>{
   }
 },{passive:true});
 document.addEventListener('keydown',e=>{if(e.key!='Escape')return;const ov=[...document.querySelectorAll('.ov')].pop();if(ov)ov.dispatchEvent(new MouseEvent('click',{bubbles:true}));else{const mn=document.querySelector('.mn');if(mn)mn.remove();}});
-lk=kk();try{history.replaceState(snap(),'');}catch(er){}
+lk=kk();try{history.replaceState(Object.assign(snap(),{n:0}),'');}catch(er){}
 try{if('serviceWorker' in navigator&&location.protocol.indexOf('http')==0)navigator.serviceWorker.register('sw.js');}catch(er){}
 render();
 </script>
